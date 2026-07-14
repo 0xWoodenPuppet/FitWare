@@ -34,13 +34,25 @@ export default function MembersPage() {
   const [statusFilter, setStatusFilter] = useState('all');
   const [showModal, setShowModal] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
+  const [validationErrors, setValidationErrors] = useState<Record<string, string>>({});
   const [form, setForm] = useState({
     name: '',
     phone: '',
     email: '',
     gender: 'male',
     planId: '',
+    dateOfBirth: '',
+    joinDate: new Date().toISOString().split('T')[0],
+    address: '',
+    emergencyContact: '',
+    notes: '',
   });
+
+  const showToast = (message: string, type: 'success' | 'error') => {
+    setToast({ message, type });
+    setTimeout(() => setToast(null), 4000);
+  };
 
   const fetchMembers = useCallback(async () => {
     try {
@@ -87,19 +99,65 @@ export default function MembersPage() {
 
   const handleAdd = async (e: React.FormEvent) => {
     e.preventDefault();
+    setValidationErrors({});
+    
+    // Validations
+    const errors: Record<string, string> = {};
+    if (!form.name.trim()) errors.name = 'Full name is required';
+    if (!form.phone.trim()) {
+      errors.phone = 'Phone number is required';
+    } else if (!/^\+?[0-9\s\-()]{7,15}$/.test(form.phone.trim())) {
+      errors.phone = 'Please enter a valid phone number';
+    }
+    if (!form.gender) errors.gender = 'Gender is required';
+    if (!form.dateOfBirth) errors.dateOfBirth = 'Date of birth is required';
+    if (!form.planId) errors.planId = 'Membership plan is required';
+    if (!form.joinDate) errors.joinDate = 'Joining date is required';
+
+    if (Object.keys(errors).length > 0) {
+      setValidationErrors(errors);
+      return;
+    }
+
     setSaving(true);
     try {
       const res = await fetch('/api/members', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(form),
+        body: JSON.stringify({
+          ...form,
+          name: form.name.trim(),
+          phone: form.phone.trim(),
+          email: form.email.trim() || undefined,
+          address: form.address.trim() || undefined,
+          emergencyContact: form.emergencyContact.trim() || undefined,
+          notes: form.notes.trim() || undefined,
+        }),
       });
+      
+      const data = await res.json();
+      
       if (res.ok) {
         setShowModal(false);
-        setForm({ name: '', phone: '', email: '', gender: 'male', planId: '' });
+        setForm({
+          name: '',
+          phone: '',
+          email: '',
+          gender: 'male',
+          planId: '',
+          dateOfBirth: '',
+          joinDate: new Date().toISOString().split('T')[0],
+          address: '',
+          emergencyContact: '',
+          notes: '',
+        });
+        showToast('Member added successfully!', 'success');
         fetchMembers();
+      } else {
+        showToast(data.error || 'Failed to add member', 'error');
       }
     } catch (error) {
+      showToast('An unexpected error occurred. Please try again.', 'error');
       console.error('Failed to add member:', error);
     } finally {
       setSaving(false);
@@ -123,6 +181,16 @@ export default function MembersPage() {
 
   return (
     <div className="animate-fade-in">
+      {/* Toast Notification */}
+      {toast && (
+        <div className="toast-container">
+          <div className={`toast toast-${toast.type}`}>
+            <span>{toast.type === 'success' ? '✅' : '❌'}</span>
+            <div>{toast.message}</div>
+          </div>
+        </div>
+      )}
+
       <div className="page-header">
         <div>
           <h1 className="page-title">Members</h1>
@@ -247,7 +315,7 @@ export default function MembersPage() {
       {/* Add Member Modal */}
       {showModal && (
         <div className="modal-overlay" onClick={() => setShowModal(false)}>
-          <div className="modal" onClick={(e) => e.stopPropagation()}>
+          <div className="modal" style={{ maxWidth: '640px' }} onClick={(e) => e.stopPropagation()}>
             <div className="modal-header">
               <h2>Add New Member</h2>
               <button className="btn btn-ghost btn-icon btn-sm" onClick={() => setShowModal(false)}>
@@ -255,64 +323,139 @@ export default function MembersPage() {
               </button>
             </div>
             <form onSubmit={handleAdd}>
-              <div className="modal-body">
-                <div className="input-group">
+              <div className="modal-body" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 'var(--space-md)' }}>
+                
+                {/* Full Name */}
+                <div className="input-group" style={{ gridColumn: 'span 2' }}>
                   <label className="input-label">Full Name *</label>
                   <input
-                    className="input"
+                    className={`input ${validationErrors.name ? 'input-error' : ''}`}
                     placeholder="Full name"
                     value={form.name}
                     onChange={(e) => setForm({ ...form, name: e.target.value })}
                     required
                   />
+                  {validationErrors.name && <span className="text-danger" style={{ fontSize: 'var(--font-size-xs)' }}>{validationErrors.name}</span>}
                 </div>
+
+                {/* Phone Number */}
                 <div className="input-group">
                   <label className="input-label">Phone Number *</label>
                   <input
-                    className="input"
+                    className={`input ${validationErrors.phone ? 'input-error' : ''}`}
                     placeholder="Phone number"
                     value={form.phone}
                     onChange={(e) => setForm({ ...form, phone: e.target.value })}
                     required
                   />
+                  {validationErrors.phone && <span className="text-danger" style={{ fontSize: 'var(--font-size-xs)' }}>{validationErrors.phone}</span>}
                 </div>
+
+                {/* Gender */}
                 <div className="input-group">
-                  <label className="input-label">Email</label>
-                  <input
-                    className="input"
-                    type="email"
-                    placeholder="Email (optional)"
-                    value={form.email}
-                    onChange={(e) => setForm({ ...form, email: e.target.value })}
-                  />
-                </div>
-                <div className="input-group">
-                  <label className="input-label">Gender</label>
+                  <label className="input-label">Gender *</label>
                   <select
                     className="input"
                     value={form.gender}
                     onChange={(e) => setForm({ ...form, gender: e.target.value })}
+                    required
                   >
                     <option value="male">Male</option>
                     <option value="female">Female</option>
                     <option value="other">Other</option>
                   </select>
                 </div>
+
+                {/* Date of Birth */}
                 <div className="input-group">
-                  <label className="input-label">Assign Plan</label>
+                  <label className="input-label">Date of Birth *</label>
+                  <input
+                    className={`input ${validationErrors.dateOfBirth ? 'input-error' : ''}`}
+                    type="date"
+                    value={form.dateOfBirth}
+                    onChange={(e) => setForm({ ...form, dateOfBirth: e.target.value })}
+                    required
+                  />
+                  {validationErrors.dateOfBirth && <span className="text-danger" style={{ fontSize: 'var(--font-size-xs)' }}>{validationErrors.dateOfBirth}</span>}
+                </div>
+
+                {/* Membership Plan */}
+                <div className="input-group">
+                  <label className="input-label">Membership Plan *</label>
                   <select
-                    className="input"
+                    className={`input ${validationErrors.planId ? 'input-error' : ''}`}
                     value={form.planId}
                     onChange={(e) => setForm({ ...form, planId: e.target.value })}
+                    required
                   >
-                    <option value="">No plan</option>
+                    <option value="">Select a plan</option>
                     {plans.map((plan) => (
                       <option key={plan._id} value={plan._id}>
                         {plan.name} — ₹{plan.price} ({plan.durationDays} days)
                       </option>
                     ))}
                   </select>
+                  {validationErrors.planId && <span className="text-danger" style={{ fontSize: 'var(--font-size-xs)' }}>{validationErrors.planId}</span>}
                 </div>
+
+                {/* Joining Date */}
+                <div className="input-group">
+                  <label className="input-label">Joining Date *</label>
+                  <input
+                    className="input"
+                    type="date"
+                    value={form.joinDate}
+                    onChange={(e) => setForm({ ...form, joinDate: e.target.value })}
+                    required
+                  />
+                </div>
+
+                {/* Email (Optional) */}
+                <div className="input-group">
+                  <label className="input-label">Email (Optional)</label>
+                  <input
+                    className="input"
+                    type="email"
+                    placeholder="Email Address"
+                    value={form.email}
+                    onChange={(e) => setForm({ ...form, email: e.target.value })}
+                  />
+                </div>
+
+                {/* Emergency Contact (Optional) */}
+                <div className="input-group">
+                  <label className="input-label">Emergency Contact (Optional)</label>
+                  <input
+                    className="input"
+                    placeholder="Emergency Contact Name/Phone"
+                    value={form.emergencyContact}
+                    onChange={(e) => setForm({ ...form, emergencyContact: e.target.value })}
+                  />
+                </div>
+
+                {/* Address (Optional) */}
+                <div className="input-group" style={{ gridColumn: 'span 2' }}>
+                  <label className="input-label">Address (Optional)</label>
+                  <input
+                    className="input"
+                    placeholder="Address Details"
+                    value={form.address}
+                    onChange={(e) => setForm({ ...form, address: e.target.value })}
+                  />
+                </div>
+
+                {/* Notes (Optional) */}
+                <div className="input-group" style={{ gridColumn: 'span 2' }}>
+                  <label className="input-label">Notes (Optional)</label>
+                  <textarea
+                    className="input"
+                    placeholder="Additional notes about the member..."
+                    rows={3}
+                    value={form.notes}
+                    onChange={(e) => setForm({ ...form, notes: e.target.value })}
+                  />
+                </div>
+
               </div>
               <div className="modal-footer">
                 <button type="button" className="btn btn-secondary" onClick={() => setShowModal(false)}>
