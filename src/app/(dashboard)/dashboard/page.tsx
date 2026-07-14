@@ -29,6 +29,40 @@ interface ActivityItem {
   method?: string;
 }
 
+function AnimatedCounter({ value, duration = 1000, isCurrency = false, isPercentage = false }: { value: number; duration?: number; isCurrency?: boolean; isPercentage?: boolean }) {
+  const [count, setCount] = useState(0);
+
+  useEffect(() => {
+    let startTimestamp: number | null = null;
+    const step = (timestamp: number) => {
+      if (!startTimestamp) startTimestamp = timestamp;
+      const progress = Math.min((timestamp - startTimestamp) / duration, 1);
+      
+      // Easing out quad
+      const easedProgress = progress * (2 - progress);
+      
+      setCount(Math.floor(easedProgress * value));
+      if (progress < 1) {
+        window.requestAnimationFrame(step);
+      }
+    };
+    window.requestAnimationFrame(step);
+  }, [value, duration]);
+
+  const formatCurrency = (amount: number) =>
+    new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(amount);
+
+  if (isCurrency) {
+    return <>{formatCurrency(count)}</>;
+  }
+
+  if (isPercentage) {
+    return <>{count}%</>;
+  }
+
+  return <>{count}</>;
+}
+
 export default function DashboardPage() {
   const { data: session } = useSession();
   const [metrics, setMetrics] = useState<Metrics | null>(null);
@@ -120,7 +154,9 @@ export default function DashboardPage() {
           <div className="metric-icon" style={{ background: 'rgba(6, 182, 212, 0.15)', color: 'var(--accent-cyan)' }}>
             👥
           </div>
-          <div className="metric-value">{metrics?.totalActiveMembers || 0}</div>
+          <div className="metric-value">
+            <AnimatedCounter value={metrics?.totalActiveMembers || 0} />
+          </div>
           <div className="metric-label">Active Members</div>
         </div>
 
@@ -128,7 +164,9 @@ export default function DashboardPage() {
           <div className="metric-icon" style={{ background: 'rgba(34, 197, 94, 0.15)', color: 'var(--success)' }}>
             ✓
           </div>
-          <div className="metric-value">{metrics?.todayCheckIns || 0}</div>
+          <div className="metric-value">
+            <AnimatedCounter value={metrics?.todayCheckIns || 0} />
+          </div>
           <div className="metric-label">Check-ins Today</div>
         </div>
 
@@ -136,7 +174,9 @@ export default function DashboardPage() {
           <div className="metric-icon" style={{ background: 'rgba(245, 158, 11, 0.15)', color: 'var(--warning)' }}>
             ⚠
           </div>
-          <div className="metric-value">{metrics?.lapsingCount || 0}</div>
+          <div className="metric-value">
+            <AnimatedCounter value={metrics?.lapsingCount || 0} />
+          </div>
           <div className="metric-label">Lapsing Members</div>
         </div>
 
@@ -144,7 +184,9 @@ export default function DashboardPage() {
           <div className="metric-icon" style={{ background: 'rgba(139, 92, 246, 0.15)', color: 'var(--accent-violet)' }}>
             📊
           </div>
-          <div className="metric-value">{metrics?.renewalRate || 0}%</div>
+          <div className="metric-value">
+            <AnimatedCounter value={metrics?.renewalRate || 0} isPercentage />
+          </div>
           <div className="metric-label">Renewal Rate</div>
         </div>
 
@@ -152,10 +194,13 @@ export default function DashboardPage() {
           <div className="metric-icon" style={{ background: 'rgba(6, 182, 212, 0.15)', color: 'var(--accent-cyan)' }}>
             💰
           </div>
-          <div className="metric-value">{formatCurrency(metrics?.monthRevenue || 0)}</div>
+          <div className="metric-value">
+            <AnimatedCounter value={metrics?.monthRevenue || 0} isCurrency />
+          </div>
           <div className="metric-label">Revenue This Month</div>
         </div>
       </div>
+
 
       {/* Expiring alert */}
       {metrics && metrics.expiringSubs > 0 && (
