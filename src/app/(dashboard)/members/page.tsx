@@ -380,23 +380,46 @@ export default function MembersPage() {
                 </div>
 
                 {/* Membership Plan */}
-                <div className="input-group">
+                <div className="input-group" style={{ gridColumn: plans.length === 0 ? 'span 2' : 'auto' }}>
                   <label className="input-label">Membership Plan *</label>
-                  <select
-                    className={`input ${validationErrors.planId ? 'input-error' : ''}`}
-                    value={form.planId}
-                    onChange={(e) => setForm({ ...form, planId: e.target.value })}
-                    required
-                  >
-                    <option value="">Select a plan</option>
-                    {plans.map((plan) => (
-                      <option key={plan._id} value={plan._id}>
-                        {plan.name} — ₹{plan.price} ({plan.durationDays} days)
-                      </option>
-                    ))}
-                  </select>
-                  {validationErrors.planId && <span className="text-danger" style={{ fontSize: 'var(--font-size-xs)' }}>{validationErrors.planId}</span>}
+                  {plans.length === 0 ? (
+                    <div style={{
+                      padding: 'var(--space-md)',
+                      background: 'rgba(245, 158, 11, 0.08)',
+                      border: '1px dashed var(--warning-border)',
+                      borderRadius: 'var(--radius-md)',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: 'var(--space-sm)',
+                      marginTop: 'var(--space-xs)'
+                    }}>
+                      <p style={{ fontSize: 'var(--font-size-sm)', color: 'var(--text-secondary)', margin: 0 }}>
+                        No membership plans found. Create your first membership plan before adding members.
+                      </p>
+                      <Link href="/plans" className="btn btn-secondary btn-sm" style={{ alignSelf: 'flex-start' }}>
+                        Create Membership Plan
+                      </Link>
+                    </div>
+                  ) : (
+                    <>
+                      <select
+                        className={`input ${validationErrors.planId ? 'input-error' : ''}`}
+                        value={form.planId}
+                        onChange={(e) => setForm({ ...form, planId: e.target.value })}
+                        required
+                      >
+                        <option value="">Select a plan</option>
+                        {plans.map((plan) => (
+                          <option key={plan._id} value={plan._id}>
+                            {plan.name} — ₹{plan.price} ({plan.durationDays} days)
+                          </option>
+                        ))}
+                      </select>
+                      {validationErrors.planId && <span className="text-danger" style={{ fontSize: 'var(--font-size-xs)' }}>{validationErrors.planId}</span>}
+                    </>
+                  )}
                 </div>
+
 
                 {/* Joining Date */}
                 <div className="input-group">
