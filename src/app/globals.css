@@ -378,7 +378,7 @@ select.input {
   padding: var(--space-lg);
   position: relative;
   overflow: hidden;
-  transition: all var(--transition-base);
+  transition: transform 220ms ease, border-color 220ms ease, box-shadow 220ms ease;
 }
 
 .metric-card::before {
@@ -390,7 +390,7 @@ select.input {
   height: 2px;
   background: var(--accent-gradient);
   opacity: 0;
-  transition: opacity var(--transition-base);
+  transition: opacity 220ms ease;
 }
 
 .metric-card:hover::before {
@@ -399,8 +399,11 @@ select.input {
 
 .metric-card:hover {
   border-color: var(--glass-border-hover);
-  transform: translateY(-2px);
+  transform: translateY(-4px);
+  cursor: pointer;
+  box-shadow: var(--shadow-lg), 0 0 15px rgba(255, 255, 255, 0.05);
 }
+
 
 .metric-icon {
   width: 44px;
