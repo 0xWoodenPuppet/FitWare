@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState, useCallback } from 'react';
+import { useSession } from 'next-auth/react';
 import styles from './page.module.css';
 
 interface Metrics {
@@ -29,6 +30,7 @@ interface ActivityItem {
 }
 
 export default function DashboardPage() {
+  const { data: session } = useSession();
   const [metrics, setMetrics] = useState<Metrics | null>(null);
   const [lapsingMembers, setLapsingMembers] = useState<LapsingMember[]>([]);
   const [activity, setActivity] = useState<ActivityItem[]>([]);
@@ -69,6 +71,27 @@ export default function DashboardPage() {
     return date.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
   };
 
+  const getGreeting = () => {
+    const hours = new Date().getHours();
+    if (hours < 12) return 'Good Morning';
+    if (hours < 17) return 'Good Afternoon';
+    return 'Good Evening';
+  };
+
+  const getOwnerFirstName = () => {
+    const fullName = session?.user?.name || 'Owner';
+    return fullName.split(' ')[0];
+  };
+
+  const getFormattedDate = () => {
+    return new Date().toLocaleDateString('en-GB', {
+      weekday: 'long',
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric'
+    });
+  };
+
   if (loading) {
     return (
       <div className={styles.loadingContainer}>
@@ -82,10 +105,14 @@ export default function DashboardPage() {
     <div className="animate-fade-in">
       <div className="page-header">
         <div>
-          <h1 className="page-title">Dashboard</h1>
-          <p className="page-subtitle">Overview of your gym&apos;s performance</p>
+          <h1 className="page-title">{getGreeting()}, {getOwnerFirstName()} 👋</h1>
+          <p className="page-subtitle">Here&apos;s what&apos;s happening at your gym today.</p>
+          <p className="text-secondary" style={{ fontSize: 'var(--font-size-xs)', marginTop: 'var(--space-xs)' }}>
+            {getFormattedDate()}
+          </p>
         </div>
       </div>
+
 
       {/* Metric Cards */}
       <div className={`grid grid-cols-5 gap-md stagger-children ${styles.metricsGrid}`}>
